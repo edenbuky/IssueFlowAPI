@@ -1,6 +1,13 @@
 server:
   port: 8080
 
+app:
+  jwt:
+    secret: change-me-in-production-use-at-least-32-characters-long
+    expiration-seconds: 3600
+  escalation:
+    interval-ms: 3600000
+
 spring:
   application:
     name: issueflow
@@ -9,7 +16,6 @@ spring:
     username: issueflow
     password: issueflow
     driverClassName: org.postgresql.Driver
-    platform: postgres
   jpa:
     database: POSTGRESQL
     show-sql: true
@@ -17,7 +23,7 @@ spring:
       ddl-auto: update
   sql:
     init:
-      mode: always
+      mode: never
   servlet:
     multipart:
       max-file-size: 10MB
