@@ -2,6 +2,7 @@ package com.att.tdp.issueflow.repository;
 
 import com.att.tdp.issueflow.domain.Ticket;
 import com.att.tdp.issueflow.domain.TicketStatus;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -15,6 +16,15 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
 	Optional<Ticket> findByIdAndDeletedAtIsNull(Long id);
 
 	List<Ticket> findByProjectIdAndDeletedAtIsNotNull(Long projectId);
+
+	@Query("""
+			SELECT t FROM Ticket t
+			WHERE t.deletedAt IS NULL
+			  AND t.status <> com.att.tdp.issueflow.domain.TicketStatus.DONE
+			  AND t.dueDate IS NOT NULL
+			  AND t.dueDate < :now
+			""")
+	List<Ticket> findOverdueTickets(@Param("now") Instant now);
 
 	@Query("""
 			SELECT COUNT(t) FROM Ticket t

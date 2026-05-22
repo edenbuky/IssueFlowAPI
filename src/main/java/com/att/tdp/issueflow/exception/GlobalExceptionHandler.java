@@ -11,6 +11,7 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -79,6 +80,12 @@ public class GlobalExceptionHandler {
 	public ResponseEntity<ErrorResponse> handleAuthentication(AuthenticationException ex) {
 		return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
 				.body(ErrorResponse.of(HttpStatus.UNAUTHORIZED.value(), "Unauthorized", "Authentication required"));
+	}
+
+	@ExceptionHandler(MaxUploadSizeExceededException.class)
+	public ResponseEntity<ErrorResponse> handleMaxUploadSize(MaxUploadSizeExceededException ex) {
+		return ResponseEntity.badRequest()
+				.body(ErrorResponse.of(HttpStatus.BAD_REQUEST.value(), "Bad Request", "File exceeds maximum size of 10 MB"));
 	}
 
 	@ExceptionHandler(AccessDeniedException.class)

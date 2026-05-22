@@ -7,6 +7,8 @@ app:
     expiration-seconds: 3600
   escalation:
     interval-ms: 3600000
+  uploads:
+    dir: ./uploads
 
 spring:
   application:

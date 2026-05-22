@@ -9,6 +9,7 @@ import com.att.tdp.issueflow.dto.TicketResponse;
 import com.att.tdp.issueflow.dto.UpdateTicketRequest;
 import com.att.tdp.issueflow.exception.ConflictException;
 import com.att.tdp.issueflow.exception.ResourceNotFoundException;
+import com.att.tdp.issueflow.repository.TicketDependencyRepository;
 import com.att.tdp.issueflow.repository.TicketRepository;
 import java.time.Instant;
 import java.util.HashMap;
@@ -23,16 +24,22 @@ import org.springframework.transaction.annotation.Transactional;
 public class TicketService {
 
 	private final TicketRepository ticketRepository;
+	private final TicketDependencyRepository ticketDependencyRepository;
 	private final ProjectService projectService;
 	private final AuditLogService auditLogService;
+	private final AutoAssignmentService autoAssignmentService;
 
 	public TicketService(
 			TicketRepository ticketRepository,
+			TicketDependencyRepository ticketDependencyRepository,
 			ProjectService projectService,
-			AuditLogService auditLogService) {
+			AuditLogService auditLogService,
+			AutoAssignmentService autoAssignmentService) {
 		this.ticketRepository = ticketRepository;
+		this.ticketDependencyRepository = ticketDependencyRepository;
 		this.projectService = projectService;
 		this.auditLogService = auditLogService;
+		this.autoAssignmentService = autoAssignmentService;
 	}
 
 	public TicketResponse create(CreateTicketRequest request) {
@@ -49,14 +56,23 @@ public class TicketService {
 		ticket.setPriority(request.priority());
 		ticket.setType(request.type());
 		ticket.setProjectId(request.projectId());
-		ticket.setAssigneeId(request.assigneeId());
 		ticket.setDueDate(request.dueDate());
 		ticket.setOverdue(false);
+
+		if (request.assigneeId() != null) {
+			ticket.setAssigneeId(request.assigneeId());
+		}
+		else {
+			autoAssignmentService.resolveAssignee(request.projectId()).ifPresent(ticket::setAssigneeId);
+		}
 
 		Ticket saved = ticketRepository.save(ticket);
 		auditLogService.recordUserAction(AuditAction.CREATE, AuditEntityType.TICKET, saved.getId(), Map.of(
 				"title", saved.getTitle(),
 				"projectId", saved.getProjectId()));
+		if (request.assigneeId() == null && saved.getAssigneeId() != null) {
+			autoAssignmentService.recordAutoAssign(saved.getId(), saved.getAssigneeId());
+		}
 		return TicketResponse.from(saved);
 	}
 
@@ -93,6 +109,9 @@ public class TicketService {
 		}
 		if (request.status() != null) {
 			validateStatusTransition(ticket.getStatus(), request.status());
+			if (request.status() == TicketStatus.DONE) {
+				validateNoUnresolvedBlockers(ticketId);
+			}
 			changes.put("status", request.status().name());
 			ticket.setStatus(request.status());
 		}
@@ -159,6 +178,16 @@ public class TicketService {
 		}
 		if (next.ordinal() != current.ordinal() + 1) {
 			throw new IllegalArgumentException("Status must advance one step at a time");
+		}
+	}
+
+	private void validateNoUnresolvedBlockers(Long ticketId) {
+		boolean hasUnresolved = ticketDependencyRepository.findByTicketId(ticketId).stream()
+				.map(dep -> ticketRepository.findById(dep.getBlockerId())
+						.orElseThrow(() -> new ResourceNotFoundException("Blocker ticket not found: " + dep.getBlockerId())))
+				.anyMatch(blocker -> blocker.getStatus() != TicketStatus.DONE);
+		if (hasUnresolved) {
+			throw new IllegalArgumentException("Ticket cannot transition to DONE while blockers are unresolved");
 		}
 	}
 }

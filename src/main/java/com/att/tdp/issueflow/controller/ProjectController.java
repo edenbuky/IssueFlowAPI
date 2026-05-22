@@ -3,6 +3,8 @@ package com.att.tdp.issueflow.controller;
 import com.att.tdp.issueflow.dto.CreateProjectRequest;
 import com.att.tdp.issueflow.dto.ProjectResponse;
 import com.att.tdp.issueflow.dto.UpdateProjectRequest;
+import com.att.tdp.issueflow.dto.WorkloadEntryResponse;
+import com.att.tdp.issueflow.service.AutoAssignmentService;
 import com.att.tdp.issueflow.service.ProjectService;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -21,9 +23,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class ProjectController {
 
 	private final ProjectService projectService;
+	private final AutoAssignmentService autoAssignmentService;
 
-	public ProjectController(ProjectService projectService) {
+	public ProjectController(ProjectService projectService, AutoAssignmentService autoAssignmentService) {
 		this.projectService = projectService;
+		this.autoAssignmentService = autoAssignmentService;
 	}
 
 	@GetMapping
@@ -34,6 +38,12 @@ public class ProjectController {
 	@GetMapping("/{projectId}")
 	public ProjectResponse getProject(@PathVariable Long projectId) {
 		return projectService.findById(projectId);
+	}
+
+	@GetMapping("/{projectId}/workload")
+	public List<WorkloadEntryResponse> getProjectWorkload(@PathVariable Long projectId) {
+		projectService.findActiveEntity(projectId);
+		return autoAssignmentService.getProjectWorkload(projectId);
 	}
 
 	@PostMapping
