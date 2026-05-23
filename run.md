@@ -165,7 +165,35 @@ curl -s "http://localhost:8080/tickets?projectId=1" \
 
 ---
 
-## 6. What to explore
+## 6. CSV format
+
+The import endpoint (`POST /tickets/import`) accepts a CSV file with the following headers:
+
+```
+id,title,description,status,priority,type,assigneeId
+```
+
+- `id` — leave empty for new tickets (the database assigns the real ID)
+- `status` — one of: `TODO`, `IN_PROGRESS`, `IN_REVIEW`, `DONE`
+- `priority` — one of: `LOW`, `MEDIUM`, `HIGH`, `CRITICAL`
+- `type` — one of: `BUG`, `FEATURE`, `TECHNICAL`
+- `assigneeId` — optional, leave empty if unassigned
+- `projectId` is passed as a **form field**, not a CSV column
+
+Fields with commas or quotes inside must be wrapped in double-quotes, and internal quotes must be doubled:
+
+```csv
+id,title,description,status,priority,type,assigneeId
+,Fix login bug,Users cannot log in on mobile,TODO,HIGH,BUG,
+,"Title with, a comma","Description with, commas inside",TODO,HIGH,BUG,
+,"Title with ""quotes""","She said ""ship it"" and we did",TODO,MEDIUM,FEATURE,
+```
+
+A sample file is available at `bruno/IssueFlow/sample-tickets.csv`.
+
+---
+
+## 7. What to explore
 
 | Feature | Endpoint |
 |---------|----------|
