@@ -134,6 +134,94 @@ class TicketCsvIntegrationTest extends AbstractIntegrationTest {
 	}
 
 	@Test
+	void importRejectsDuplicateRowsWithinProject() throws Exception {
+		AuthContext admin = registerAdmin();
+		JsonNode project = createProject(admin.token(), admin.userId(), "DupCsv-" + uniqueId());
+		long projectId = project.get("id").asLong();
+
+		String csv = """
+				id,title,description,status,priority,type,assigneeId
+				,Shared title,Shared description,TODO,HIGH,BUG,
+				,Shared title,Shared description,TODO,LOW,FEATURE,
+				""";
+
+		MockMultipartFile csvFile = new MockMultipartFile(
+				"file",
+				"tickets.csv",
+				"text/csv",
+				csv.getBytes(StandardCharsets.UTF_8));
+
+		mockMvc.perform(multipart("/tickets/import")
+						.file(csvFile)
+						.param("projectId", String.valueOf(projectId))
+						.header("Authorization", "Bearer " + admin.token()))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.created").value(1))
+				.andExpect(jsonPath("$.failed").value(1))
+				.andExpect(jsonPath("$.errors[0]")
+						.value(containsString("same title and description already exists in this project")));
+	}
+
+	@Test
+	void importWarnsOnInvalidAssigneeButCreatesRow() throws Exception {
+		AuthContext admin = registerAdmin();
+		AuthContext dev = registerDeveloper();
+		JsonNode project = createProject(admin.token(), admin.userId(), "Warn-" + uniqueId());
+		long projectId = project.get("id").asLong();
+		addProjectMember(admin.token(), projectId, dev.userId());
+
+		String csv = """
+				id,title,description,status,priority,type,assigneeId
+				,Warn ticket,desc,IN_PROGRESS,HIGH,BUG,999999
+				""";
+
+		MockMultipartFile csvFile = new MockMultipartFile(
+				"file",
+				"tickets.csv",
+				"text/csv",
+				csv.getBytes(StandardCharsets.UTF_8));
+
+		mockMvc.perform(multipart("/tickets/import")
+						.file(csvFile)
+						.param("projectId", String.valueOf(projectId))
+						.header("Authorization", "Bearer " + admin.token()))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.created").value(1))
+				.andExpect(jsonPath("$.failed").value(0))
+				.andExpect(jsonPath("$.warnings[0]").value(containsString("assignee user 999999")));
+	}
+
+	@Test
+	void importHonorsStatusColumn() throws Exception {
+		AuthContext admin = registerAdmin();
+		JsonNode project = createProject(admin.token(), admin.userId(), "StatusCsv-" + uniqueId());
+		long projectId = project.get("id").asLong();
+
+		String csv = """
+				id,title,description,status,priority,type,assigneeId
+				,Status ticket,desc,IN_REVIEW,HIGH,BUG,
+				""";
+
+		MockMultipartFile csvFile = new MockMultipartFile(
+				"file",
+				"tickets.csv",
+				"text/csv",
+				csv.getBytes(StandardCharsets.UTF_8));
+
+		mockMvc.perform(multipart("/tickets/import")
+						.file(csvFile)
+						.param("projectId", String.valueOf(projectId))
+						.header("Authorization", "Bearer " + admin.token()))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.created").value(1));
+
+		mockMvc.perform(get("/tickets").param("projectId", String.valueOf(projectId))
+						.header("Authorization", "Bearer " + admin.token()))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$[0].status").value("IN_REVIEW"));
+	}
+
+	@Test
 	void importCreatesAuditLogEntries() throws Exception {
 		AuthContext admin = registerAdmin();
 		JsonNode project = createProject(admin.token(), admin.userId(), "AuditCsv-" + uniqueId());

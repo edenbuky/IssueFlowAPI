@@ -196,6 +196,80 @@ class TicketDependencyIntegrationTest extends AbstractIntegrationTest {
 	}
 
 	@Test
+	void rejectsSelfDependency() throws Exception {
+		AuthContext admin = registerAdmin();
+		JsonNode project = createProject(admin.token(), admin.userId(), "Self-" + uniqueId());
+		JsonNode ticket = createTicket(admin.token(), project.get("id").asLong(), "Self-" + uniqueId());
+		long ticketId = ticket.get("id").asLong();
+
+		mockMvc.perform(post("/tickets/" + ticketId + "/dependencies")
+						.header("Authorization", "Bearer " + admin.token())
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{ "blockedBy": %d }
+								""".formatted(ticketId)))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.message").value("A ticket cannot block itself"));
+	}
+
+	@Test
+	void rejectsCircularDependency() throws Exception {
+		AuthContext admin = registerAdmin();
+		JsonNode project = createProject(admin.token(), admin.userId(), "Cycle-" + uniqueId());
+		long projectId = project.get("id").asLong();
+		JsonNode ticketA = createTicket(admin.token(), projectId, "A-" + uniqueId());
+		JsonNode ticketB = createTicket(admin.token(), projectId, "B-" + uniqueId());
+		long aId = ticketA.get("id").asLong();
+		long bId = ticketB.get("id").asLong();
+
+		mockMvc.perform(post("/tickets/" + aId + "/dependencies")
+						.header("Authorization", "Bearer " + admin.token())
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{ "blockedBy": %d }
+								""".formatted(bId)))
+				.andExpect(status().isOk());
+
+		mockMvc.perform(post("/tickets/" + bId + "/dependencies")
+						.header("Authorization", "Bearer " + admin.token())
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{ "blockedBy": %d }
+								""".formatted(aId)))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.message").value("Circular dependency detected"));
+	}
+
+	@Test
+	void rejectsDuplicateDependency() throws Exception {
+		AuthContext admin = registerAdmin();
+		JsonNode project = createProject(admin.token(), admin.userId(), "Dup-" + uniqueId());
+		long projectId = project.get("id").asLong();
+		JsonNode blocked = createTicket(admin.token(), projectId, "Blocked-" + uniqueId());
+		JsonNode blocker = createTicket(admin.token(), projectId, "Blocker-" + uniqueId());
+		long blockedId = blocked.get("id").asLong();
+		long blockerId = blocker.get("id").asLong();
+
+		mockMvc.perform(post("/tickets/" + blockedId + "/dependencies")
+						.header("Authorization", "Bearer " + admin.token())
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{ "blockedBy": %d }
+								""".formatted(blockerId)))
+				.andExpect(status().isOk());
+
+		mockMvc.perform(post("/tickets/" + blockedId + "/dependencies")
+						.header("Authorization", "Bearer " + admin.token())
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{ "blockedBy": %d }
+								""".formatted(blockerId)))
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.message")
+						.value("Ticket " + blockedId + " is already blocked by ticket " + blockerId));
+	}
+
+	@Test
 	void dependencyCreateAndDeleteAreAudited() throws Exception {
 		AuthContext admin = registerAdmin();
 		JsonNode project = createProject(admin.token(), admin.userId(), "Audit-" + uniqueId());

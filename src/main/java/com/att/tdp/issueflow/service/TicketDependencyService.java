@@ -6,11 +6,16 @@ import com.att.tdp.issueflow.domain.Ticket;
 import com.att.tdp.issueflow.domain.TicketDependency;
 import com.att.tdp.issueflow.dto.BlockerTicketResponse;
 import com.att.tdp.issueflow.dto.CreateTicketDependencyRequest;
+import com.att.tdp.issueflow.exception.ConflictException;
 import com.att.tdp.issueflow.exception.ResourceNotFoundException;
 import com.att.tdp.issueflow.repository.TicketDependencyRepository;
 import com.att.tdp.issueflow.repository.TicketRepository;
-import java.util.List;
+import java.util.ArrayDeque;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Queue;
+import java.util.Set;
+import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,8 +44,21 @@ public class TicketDependencyService {
 		Ticket blocker = ticketRepository.findById(request.blockedBy())
 				.orElseThrow(() -> new ResourceNotFoundException("Ticket not found: " + request.blockedBy()));
 
+		if (ticketId.equals(request.blockedBy())) {
+			throw new IllegalArgumentException("A ticket cannot block itself");
+		}
+
 		if (!blocked.getProjectId().equals(blocker.getProjectId())) {
 			throw new IllegalArgumentException("Tickets must belong to the same project");
+		}
+
+		if (wouldCreateCycle(ticketId, request.blockedBy())) {
+			throw new IllegalArgumentException("Circular dependency detected");
+		}
+
+		if (ticketDependencyRepository.existsByTicketIdAndBlockerId(ticketId, request.blockedBy())) {
+			throw new ConflictException(
+					"Ticket " + ticketId + " is already blocked by ticket " + request.blockedBy());
 		}
 
 		TicketDependency dependency = new TicketDependency();
@@ -67,15 +85,36 @@ public class TicketDependencyService {
 
 	public void removeDependency(Long ticketId, Long blockerId) {
 		ticketService.findActiveEntity(ticketId);
-		TicketDependency dependency = ticketDependencyRepository.findByTicketIdAndBlockerId(ticketId, blockerId)
-				.orElseThrow(() -> new ResourceNotFoundException(
-						"Dependency not found for ticket " + ticketId + " and blocker " + blockerId));
+		if (!ticketDependencyRepository.existsByTicketIdAndBlockerId(ticketId, blockerId)) {
+			throw new ResourceNotFoundException(
+					"Dependency not found for ticket " + ticketId + " and blocker " + blockerId);
+		}
 
-		ticketDependencyRepository.delete(dependency);
+		ticketDependencyRepository.deleteByTicketIdAndBlockerId(ticketId, blockerId);
 		auditLogService.recordUserAction(
 				AuditAction.DELETE,
 				AuditEntityType.TICKET_DEPENDENCY,
-				dependency.getId(),
+				blockerId,
 				Map.of("ticketId", ticketId, "blockerId", blockerId));
+	}
+
+	private boolean wouldCreateCycle(Long ticketId, Long blockerId) {
+		Set<Long> visited = new HashSet<>();
+		Queue<Long> queue = new ArrayDeque<>();
+		queue.add(blockerId);
+
+		while (!queue.isEmpty()) {
+			Long current = queue.poll();
+			if (current.equals(ticketId)) {
+				return true;
+			}
+			if (!visited.add(current)) {
+				continue;
+			}
+			for (TicketDependency dependency : ticketDependencyRepository.findByTicketId(current)) {
+				queue.add(dependency.getBlockerId());
+			}
+		}
+		return false;
 	}
 }

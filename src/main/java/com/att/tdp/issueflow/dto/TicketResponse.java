@@ -15,6 +15,7 @@ public record TicketResponse(
 		TicketType type,
 		Long projectId,
 		Long assigneeId,
+		Long createdById,
 		Instant dueDate,
 		boolean isOverdue,
 		Long version) {
@@ -29,6 +30,7 @@ public record TicketResponse(
 				ticket.getType(),
 				ticket.getProjectId(),
 				ticket.getAssigneeId(),
+				ticket.getCreatedById(),
 				ticket.getDueDate(),
 				ticket.isOverdue(),
 				ticket.getVersion());

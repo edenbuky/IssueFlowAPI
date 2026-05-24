@@ -103,6 +103,8 @@ Most endpoints require a JWT. Register and login first:
 
 ### Register an admin user (public)
 
+On a **fresh database** (zero users), the first registration may use `"role": "ADMIN"`. All later registrations are forced to `DEVELOPER` regardless of the request body.
+
 ```bash
 curl -s -X POST http://localhost:8080/users \
   -H "Content-Type: application/json" \
@@ -179,6 +181,8 @@ id,title,description,status,priority,type,assigneeId
 - `type` — one of: `BUG`, `FEATURE`, `TECHNICAL`
 - `assigneeId` — optional, leave empty if unassigned
 - `projectId` is passed as a **form field**, not a CSV column
+- **Invalid assigneeId:** row still imports; assignee ignored and auto-assign runs if possible; a warning is added to `warnings` (does not increment `failed`)
+- **Duplicate prevention:** within a project, two active tickets cannot share the same `title` + `description`. Re-importing the same CSV (or POSTing the same ticket twice) rejects duplicates with `409 Conflict` on direct create, or counts them in `failed` / `errors` during CSV import
 
 Fields with commas or quotes inside must be wrapped in double-quotes, and internal quotes must be doubled:
 
@@ -201,19 +205,20 @@ A sample file is available at `bruno/IssueFlow/sample-tickets.csv`.
 | Ticket dependencies | `GET/POST /tickets/:id/dependencies` |
 | Attachments | `POST /tickets/:id/attachments` (multipart `file`) |
 | CSV export | `GET /tickets/export?projectId=1` |
-| CSV import | `POST /tickets/import` (multipart `file` + `projectId`) |
+| CSV import | `POST /tickets/import` (multipart `file` + `projectId`) — skips rows that duplicate an existing ticket's title+description in the project |
 | Project workload | `GET /projects/:id/workload` |
-| Audit logs (ADMIN) | `GET /audit-logs` |
+| Project members | `POST /projects/:id/members` `{ "userId": 2 }`, `DELETE /projects/:id/members/:userId` (owner or ADMIN) |
+| Audit logs | `GET /audit-logs` — ADMIN: all; DEVELOPER: scoped to member projects |
 | Soft-deleted tickets (ADMIN) | `GET /tickets/deleted?projectId=1` |
 
 **Auto-escalation** runs in the background every hour (`app.escalation.interval-ms: 3600000`).  
 Create a ticket with a `dueDate` in the past and wait, or temporarily lower the interval in `application.yaml` for local testing.
 
-**Auto-assignment** triggers when you create a ticket **without** `assigneeId` and the project has DEVELOPER members (add developers via DB membership or register developers and add them as project members).
+**Auto-assignment** triggers when you create a ticket **without** `assigneeId` and the project has DEVELOPER members. Add members via `POST /projects/:id/members` or register developers and add them as project members.
 
 ---
 
-## 7. Stop services
+## 8. Stop services
 
 ```bash
 # Stop the Spring Boot app: Ctrl+C in the terminal running spring-boot:run

@@ -6,7 +6,6 @@ import com.att.tdp.issueflow.domain.AuditEntityType;
 import com.att.tdp.issueflow.dto.AuditLogResponse;
 import com.att.tdp.issueflow.service.AuditLogQueryService;
 import java.util.List;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -14,7 +13,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/audit-logs")
-@PreAuthorize("hasRole('ADMIN')")
 public class AuditLogController {
 
 	private final AuditLogQueryService auditLogQueryService;

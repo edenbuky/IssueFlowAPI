@@ -19,7 +19,9 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
 
 	@Query("""
 			SELECT t FROM Ticket t
+			JOIN Project p ON p.id = t.projectId
 			WHERE t.deletedAt IS NULL
+			  AND p.deletedAt IS NULL
 			  AND t.status <> com.att.tdp.issueflow.domain.TicketStatus.DONE
 			  AND t.dueDate IS NOT NULL
 			  AND t.dueDate < :now
@@ -37,4 +39,12 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
 			@Param("projectId") Long projectId,
 			@Param("userId") Long userId,
 			@Param("doneStatus") TicketStatus doneStatus);
+
+	boolean existsByProjectIdAndTitleAndDescriptionAndDeletedAtIsNull(
+			Long projectId, String title, String description);
+
+	boolean existsByProjectIdAndTitleAndDescriptionAndDeletedAtIsNullAndIdNot(
+			Long projectId, String title, String description, Long id);
+
+	boolean existsByAssigneeIdAndStatusNotAndDeletedAtIsNull(Long assigneeId, TicketStatus status);
 }

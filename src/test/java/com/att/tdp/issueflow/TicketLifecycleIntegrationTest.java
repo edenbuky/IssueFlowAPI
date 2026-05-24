@@ -2,6 +2,7 @@ package com.att.tdp.issueflow;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -65,6 +66,45 @@ class TicketLifecycleIntegrationTest extends AbstractIntegrationTest {
 								{ "title": "Changed", "version": %d }
 								""".formatted(version)))
 				.andExpect(status().isConflict());
+	}
+
+	@Test
+	void rejectsDuplicateTicketInSameProject() throws Exception {
+		AuthContext admin = registerAdmin();
+		JsonNode project = createProject(admin.token(), admin.userId(), "Dup-" + uniqueId());
+		long projectId = project.get("id").asLong();
+		String title = "Duplicate title " + uniqueId();
+		String description = "Same description";
+
+		mockMvc.perform(post("/tickets")
+						.header("Authorization", "Bearer " + admin.token())
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{
+								  "title": "%s",
+								  "description": "%s",
+								  "priority": "HIGH",
+								  "type": "BUG",
+								  "projectId": %d
+								}
+								""".formatted(title, description, projectId)))
+				.andExpect(status().isOk());
+
+		mockMvc.perform(post("/tickets")
+						.header("Authorization", "Bearer " + admin.token())
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{
+								  "title": "%s",
+								  "description": "%s",
+								  "priority": "LOW",
+								  "type": "FEATURE",
+								  "projectId": %d
+								}
+								""".formatted(title, description, projectId)))
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.message")
+						.value("A ticket with the same title and description already exists in this project"));
 	}
 
 	@Test

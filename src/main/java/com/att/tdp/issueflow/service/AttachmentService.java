@@ -4,6 +4,7 @@ import com.att.tdp.issueflow.config.AppProperties;
 import com.att.tdp.issueflow.domain.Attachment;
 import com.att.tdp.issueflow.domain.AuditAction;
 import com.att.tdp.issueflow.domain.AuditEntityType;
+import com.att.tdp.issueflow.domain.Ticket;
 import com.att.tdp.issueflow.dto.AttachmentResponse;
 import com.att.tdp.issueflow.exception.ResourceNotFoundException;
 import com.att.tdp.issueflow.repository.AttachmentRepository;
@@ -32,21 +33,25 @@ public class AttachmentService {
 	private final AttachmentRepository attachmentRepository;
 	private final TicketService ticketService;
 	private final AuditLogService auditLogService;
+	private final AuthorizationService authorizationService;
 	private final Path uploadsDir;
 
 	public AttachmentService(
 			AttachmentRepository attachmentRepository,
 			TicketService ticketService,
 			AuditLogService auditLogService,
+			AuthorizationService authorizationService,
 			AppProperties appProperties) {
 		this.attachmentRepository = attachmentRepository;
 		this.ticketService = ticketService;
 		this.auditLogService = auditLogService;
+		this.authorizationService = authorizationService;
 		this.uploadsDir = Paths.get(appProperties.uploads().dir()).toAbsolutePath().normalize();
 	}
 
 	public AttachmentResponse upload(Long ticketId, MultipartFile file) {
-		ticketService.findActiveEntity(ticketId);
+		Ticket ticket = ticketService.findActiveEntity(ticketId);
+		authorizationService.requireAttachmentUploadPermission(ticket);
 		validateFile(file);
 
 		String filename = sanitizeFilename(file.getOriginalFilename());
@@ -65,6 +70,7 @@ public class AttachmentService {
 		attachment.setFilename(filename);
 		attachment.setContentType(file.getContentType());
 		attachment.setFilePath(destination.toString());
+		attachment.setUploadedById(authorizationService.currentUserId());
 		Attachment saved = attachmentRepository.save(attachment);
 
 		auditLogService.recordUserAction(
@@ -77,9 +83,10 @@ public class AttachmentService {
 	}
 
 	public void delete(Long ticketId, Long attachmentId) {
-		ticketService.findActiveEntity(ticketId);
+		Ticket ticket = ticketService.findActiveEntity(ticketId);
 		Attachment attachment = attachmentRepository.findByIdAndTicketId(attachmentId, ticketId)
 				.orElseThrow(() -> new ResourceNotFoundException("Attachment not found: " + attachmentId));
+		authorizationService.requireAttachmentDeletePermission(ticket, attachment);
 
 		deleteFileQuietly(Paths.get(attachment.getFilePath()));
 		attachmentRepository.delete(attachment);

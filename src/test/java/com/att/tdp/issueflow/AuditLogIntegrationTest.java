@@ -4,6 +4,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.Test;
 
 class AuditLogIntegrationTest extends AbstractIntegrationTest {
@@ -23,11 +24,36 @@ class AuditLogIntegrationTest extends AbstractIntegrationTest {
 	}
 
 	@Test
-	void developerCannotAccessAuditLogs() throws Exception {
+	void developerSeesScopedAuditLogs() throws Exception {
 		AuthContext developer = registerDeveloper();
 
 		mockMvc.perform(get("/audit-logs")
 						.header("Authorization", "Bearer " + developer.token()))
-				.andExpect(status().isForbidden());
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$").isArray());
+	}
+
+	@Test
+	void developerSeesProjectLogsButNotUserLogs() throws Exception {
+		AuthContext admin = registerAdmin();
+		AuthContext developer = registerDeveloper();
+		JsonNode project = createProject(admin.token(), admin.userId(), "AuditScope-" + uniqueId());
+		long projectId = project.get("id").asLong();
+		addProjectMember(admin.token(), projectId, developer.userId());
+		createTicket(admin.token(), projectId, "AuditTicket-" + uniqueId());
+
+		mockMvc.perform(get("/audit-logs")
+						.header("Authorization", "Bearer " + developer.token())
+						.param("entityType", "PROJECT")
+						.param("entityId", String.valueOf(projectId)))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$[0].entityType").value("PROJECT"));
+
+		mockMvc.perform(get("/audit-logs")
+						.header("Authorization", "Bearer " + developer.token())
+						.param("entityType", "USER")
+						.param("action", "CREATE"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$").isEmpty());
 	}
 }

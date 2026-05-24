@@ -32,4 +32,7 @@ public class Attachment {
 
 	@Column(nullable = false)
 	private String filePath;
+
+	@Column(nullable = false)
+	private Long uploadedById;
 }

@@ -34,6 +34,7 @@ public class CommentService {
 	private final TicketService ticketService;
 	private final MentionService mentionService;
 	private final AuditLogService auditLogService;
+	private final AuthorizationService authorizationService;
 
 	public CommentService(
 			CommentRepository commentRepository,
@@ -41,26 +42,26 @@ public class CommentService {
 			UserRepository userRepository,
 			TicketService ticketService,
 			MentionService mentionService,
-			AuditLogService auditLogService) {
+			AuditLogService auditLogService,
+			AuthorizationService authorizationService) {
 		this.commentRepository = commentRepository;
 		this.mentionRepository = mentionRepository;
 		this.userRepository = userRepository;
 		this.ticketService = ticketService;
 		this.mentionService = mentionService;
 		this.auditLogService = auditLogService;
+		this.authorizationService = authorizationService;
 	}
 
 	public CommentResponse create(Long ticketId, CreateCommentRequest request) {
 		ticketService.findActiveEntity(ticketId);
-		if (!userRepository.existsById(request.authorId())) {
-			throw new ResourceNotFoundException("Author not found: " + request.authorId());
-		}
+		Long authorId = resolveAuthorId(request.authorId());
 
 		List<User> mentionedUsers = mentionService.resolveMentionedUsers(request.content());
 
 		Comment comment = new Comment();
 		comment.setTicketId(ticketId);
-		comment.setAuthorId(request.authorId());
+		comment.setAuthorId(authorId);
 		comment.setContent(request.content());
 		comment.setCreatedAt(Instant.now());
 		Comment saved = commentRepository.saveAndFlush(comment);
@@ -69,13 +70,14 @@ public class CommentService {
 
 		auditLogService.recordUserAction(AuditAction.CREATE, AuditEntityType.COMMENT, saved.getId(), Map.of(
 				"ticketId", ticketId,
-				"authorId", request.authorId()));
+				"authorId", authorId));
 		return toResponse(saved);
 	}
 
 	public CommentResponse update(Long ticketId, Long commentId, UpdateCommentRequest request) {
 		request.validate();
 		Comment comment = findCommentForTicket(ticketId, commentId);
+		authorizationService.requireCommentModifyPermission(comment);
 
 		if (!Objects.equals(comment.getVersion(), request.version())) {
 			throw new ConflictException("Resource was modified by another user");
@@ -95,6 +97,7 @@ public class CommentService {
 
 	public void delete(Long ticketId, Long commentId) {
 		Comment comment = findCommentForTicket(ticketId, commentId);
+		authorizationService.requireCommentModifyPermission(comment);
 		mentionRepository.deleteByCommentId(commentId);
 		commentRepository.delete(comment);
 		auditLogService.recordUserAction(AuditAction.DELETE, AuditEntityType.COMMENT, commentId, Map.of(
@@ -131,6 +134,16 @@ public class CommentService {
 				.toList();
 
 		return new MentionsPageResponse(pageData, total, safePage);
+	}
+
+	private Long resolveAuthorId(Long requestedAuthorId) {
+		if (authorizationService.isAdmin()) {
+			if (!userRepository.existsById(requestedAuthorId)) {
+				throw new ResourceNotFoundException("Author not found: " + requestedAuthorId);
+			}
+			return requestedAuthorId;
+		}
+		return authorizationService.currentUserId();
 	}
 
 	private Comment findCommentForTicket(Long ticketId, Long commentId) {

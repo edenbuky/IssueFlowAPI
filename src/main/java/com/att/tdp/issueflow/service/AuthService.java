@@ -52,8 +52,12 @@ public class AuthService {
 		}
 		String token = bearerToken.substring(7);
 		Claims claims = jwtService.parseToken(token);
+		String jti = claims.getId();
+		if (revokedTokenRepository.existsById(jti)) {
+			return;
+		}
 		Instant expiresAt = claims.getExpiration().toInstant();
-		revokedTokenRepository.save(new RevokedToken(claims.getId(), expiresAt));
+		revokedTokenRepository.save(new RevokedToken(jti, expiresAt));
 	}
 
 	@Transactional(readOnly = true)

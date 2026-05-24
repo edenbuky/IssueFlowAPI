@@ -1,5 +1,6 @@
 package com.att.tdp.issueflow.controller;
 
+import com.att.tdp.issueflow.dto.AddProjectMemberRequest;
 import com.att.tdp.issueflow.dto.CreateProjectRequest;
 import com.att.tdp.issueflow.dto.ProjectResponse;
 import com.att.tdp.issueflow.dto.UpdateProjectRequest;
@@ -59,6 +60,16 @@ public class ProjectController {
 	@DeleteMapping("/{projectId}")
 	public void deleteProject(@PathVariable Long projectId) {
 		projectService.softDelete(projectId);
+	}
+
+	@PostMapping("/{projectId}/members")
+	public void addMember(@PathVariable Long projectId, @Valid @RequestBody AddProjectMemberRequest request) {
+		projectService.addMember(projectId, request.userId());
+	}
+
+	@DeleteMapping("/{projectId}/members/{userId}")
+	public void removeMember(@PathVariable Long projectId, @PathVariable Long userId) {
+		projectService.removeMember(projectId, userId);
 	}
 
 	@PreAuthorize("hasRole('ADMIN')")

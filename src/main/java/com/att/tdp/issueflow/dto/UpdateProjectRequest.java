@@ -1,9 +1,9 @@
 package com.att.tdp.issueflow.dto;
 
-public record UpdateProjectRequest(String name, String description) {
+public record UpdateProjectRequest(String name, String description, Long ownerId) {
 
 	public boolean hasUpdates() {
-		return name != null || description != null;
+		return name != null || description != null || ownerId != null;
 	}
 
 	public void validate() {

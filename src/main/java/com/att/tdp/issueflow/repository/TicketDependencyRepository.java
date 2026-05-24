@@ -11,5 +11,7 @@ public interface TicketDependencyRepository extends JpaRepository<TicketDependen
 
 	Optional<TicketDependency> findByTicketIdAndBlockerId(Long ticketId, Long blockerId);
 
+	boolean existsByTicketIdAndBlockerId(Long ticketId, Long blockerId);
+
 	void deleteByTicketIdAndBlockerId(Long ticketId, Long blockerId);
 }

@@ -6,12 +6,15 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 @Entity
-@Table(name = "ticket_dependencies")
+@Table(
+		name = "ticket_dependencies",
+		uniqueConstraints = @UniqueConstraint(columnNames = {"ticket_id", "blocker_id"}))
 @Getter
 @Setter
 @NoArgsConstructor

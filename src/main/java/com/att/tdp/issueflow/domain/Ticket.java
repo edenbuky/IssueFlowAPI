@@ -47,6 +47,8 @@ public class Ticket {
 
 	private Long assigneeId;
 
+	private Long createdById;
+
 	private Instant dueDate;
 
 	@Column(nullable = false)

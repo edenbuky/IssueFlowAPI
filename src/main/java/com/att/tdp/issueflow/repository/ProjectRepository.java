@@ -12,4 +12,8 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
 	Optional<Project> findByIdAndDeletedAtIsNull(Long id);
 
 	List<Project> findByDeletedAtIsNotNull();
+
+	List<Project> findByOwnerIdAndDeletedAtIsNull(Long ownerId);
+
+	boolean existsByOwnerIdAndDeletedAtIsNull(Long ownerId);
 }

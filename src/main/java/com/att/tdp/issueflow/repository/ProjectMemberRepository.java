@@ -9,4 +9,10 @@ public interface ProjectMemberRepository extends JpaRepository<ProjectMember, Lo
 	List<ProjectMember> findByProjectId(Long projectId);
 
 	boolean existsByProjectIdAndUserId(Long projectId, Long userId);
+
+	List<ProjectMember> findByUserId(Long userId);
+
+	void deleteByProjectIdAndUserId(Long projectId, Long userId);
+
+	void deleteByUserId(Long userId);
 }

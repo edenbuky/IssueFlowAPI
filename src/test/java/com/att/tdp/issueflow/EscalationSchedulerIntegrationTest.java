@@ -1,11 +1,14 @@
 package com.att.tdp.issueflow;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.att.tdp.issueflow.domain.TicketPriority;
+import com.att.tdp.issueflow.repository.TicketRepository;
 import com.att.tdp.issueflow.scheduler.EscalationScheduler;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.time.Instant;
@@ -18,6 +21,9 @@ class EscalationSchedulerIntegrationTest extends AbstractIntegrationTest {
 
 	@Autowired
 	private EscalationScheduler escalationScheduler;
+
+	@Autowired
+	private TicketRepository ticketRepository;
 
 	@Test
 	void promotesOverdueTicketOnePriorityLevel() throws Exception {
@@ -93,6 +99,43 @@ class EscalationSchedulerIntegrationTest extends AbstractIntegrationTest {
 								""".formatted(version)))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.isOverdue").value(false));
+	}
+
+	@Test
+	void skipsSoftDeletedTicket() throws Exception {
+		AuthContext admin = registerAdmin();
+		JsonNode project = createProject(admin.token(), admin.userId(), "EscSoft-" + uniqueId());
+		JsonNode ticket = createOverdueTicket(admin.token(), project.get("id").asLong(), "LOW");
+		long ticketId = ticket.get("id").asLong();
+
+		mockMvc.perform(delete("/tickets/" + ticketId)
+						.header("Authorization", "Bearer " + admin.token()))
+				.andExpect(status().isOk());
+
+		escalationScheduler.escalateOverdueTickets();
+
+		mockMvc.perform(get("/tickets/deleted").param("projectId", String.valueOf(project.get("id").asLong()))
+						.header("Authorization", "Bearer " + admin.token()))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$[0].priority").value("LOW"));
+	}
+
+	@Test
+	void skipsTicketInSoftDeletedProject() throws Exception {
+		AuthContext admin = registerAdmin();
+		JsonNode project = createProject(admin.token(), admin.userId(), "EscProjSoft-" + uniqueId());
+		long projectId = project.get("id").asLong();
+		JsonNode ticket = createOverdueTicket(admin.token(), projectId, "LOW");
+		long ticketId = ticket.get("id").asLong();
+
+		mockMvc.perform(delete("/projects/" + projectId)
+						.header("Authorization", "Bearer " + admin.token()))
+				.andExpect(status().isOk());
+
+		escalationScheduler.escalateOverdueTickets();
+
+		var ticketEntity = ticketRepository.findById(ticketId).orElseThrow();
+		org.junit.jupiter.api.Assertions.assertEquals(TicketPriority.LOW, ticketEntity.getPriority());
 	}
 
 	@Test
