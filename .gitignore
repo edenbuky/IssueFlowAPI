@@ -3,7 +3,6 @@ uploads/
 .scratch/
 docs/agents/
 CLAUDE.md
-Instructions.md
 !.mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
