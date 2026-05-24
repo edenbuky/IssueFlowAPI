@@ -78,7 +78,7 @@ The session covered 26+ questions. A representative sample (answers were recorde
 
 > **Q — CSV import — invalid assignee:** If a CSV row has an `assigneeId` for a user who is not a project member, should the entire row fail or should it import with a warning?
 
-*(These are a sample — the full session covered assignee validation, attachment upload permissions, ticket `createdById`, idempotent logout, and more.)*
+*(These are a sample of the questions from the session.)*
 
 Decisions were recorded in **`CONTEXT.md`** and mirrored in **`issueflow-typescript/CONTEXT.md`**.
 
