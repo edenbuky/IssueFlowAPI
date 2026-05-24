@@ -93,7 +93,7 @@ Tests use an in-memory H2 database:
 ./mvnw test
 ```
 
-Expected: **53 tests**, BUILD SUCCESS.
+Expected: **92 tests**, BUILD SUCCESS.
 
 ---
 
