@@ -137,7 +137,7 @@ I reopened Bruno, ran through the full collection (with fresh Login for JWT), an
 | `prompts.md` | This file — AI usage documentation |
 | `src/test/java/.../*IntegrationTest.java` | Behavior verification (reviewed, not blindly trusted) |
 
-**Not in repo:** `issueflow-typescript/` skeleton, local agent skills under `.agents/skills/`.
+**Not in repo:** `issueflow-typescript/` skeleton.
 
 ---
 
