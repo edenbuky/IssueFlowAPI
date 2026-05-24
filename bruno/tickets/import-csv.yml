@@ -1,0 +1,28 @@
+info:
+  name: Import CSV
+  type: http
+  seq: 9
+
+http:
+  method: POST
+  url: "{{baseURL}}/tickets/import"
+  body:
+    type: multipart-form
+    data:
+      - name: projectId
+        type: text
+        value: "{{projectId}}"
+      - name: file
+        type: file
+        value:
+          - ../sample-tickets.csv
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  Open endpoint. Response includes created count and optional warnings for invalid assignees.

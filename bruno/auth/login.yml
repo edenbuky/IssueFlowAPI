@@ -1,0 +1,33 @@
+info:
+  name: Login
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{baseURL}}/auth/login"
+  body:
+    type: json
+    data: |-
+      {
+        "username": "admin1",
+        "password": "password123"
+      }
+  auth: none
+
+runtime:
+  scripts:
+    res: |-
+      if (res.status === 200) {
+        bru.setEnvVar("token", res.body.accessToken);
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  Run this first on a fresh DB to register admin1 (see run.md), or use an existing user.
+  Saves `accessToken` to the `token` environment variable automatically.

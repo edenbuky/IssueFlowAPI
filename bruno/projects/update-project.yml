@@ -1,0 +1,25 @@
+info:
+  name: Update Project
+  type: http
+  seq: 4
+
+http:
+  method: PATCH
+  url: "{{baseURL}}/projects/{{projectId}}"
+  body:
+    type: json
+    data: |-
+      {
+        "name": "Updated Project Name",
+        "description": "Updated description"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  Owner or ADMIN only.

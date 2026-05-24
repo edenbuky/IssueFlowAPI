@@ -1,0 +1,18 @@
+info:
+  name: List Blockers
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{baseURL}}/tickets/{{ticketId}}/dependencies"
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  Open endpoint. Returns tickets that block this ticket.

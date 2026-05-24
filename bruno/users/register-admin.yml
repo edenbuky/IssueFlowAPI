@@ -1,0 +1,35 @@
+info:
+  name: Register Admin (first user)
+  type: http
+  seq: 0
+
+http:
+  method: POST
+  url: "{{baseURL}}/users"
+  body:
+    type: json
+    data: |-
+      {
+        "username": "admin1",
+        "email": "admin1@example.com",
+        "fullName": "Admin User",
+        "role": "ADMIN",
+        "password": "password123"
+      }
+  auth: none
+
+runtime:
+  scripts:
+    res: |-
+      if (res.status === 200 && res.body.id) {
+        bru.setEnvVar("userId", String(res.body.id));
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  Run once on a fresh database. First user becomes ADMIN regardless of role field.

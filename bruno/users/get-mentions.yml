@@ -1,0 +1,18 @@
+info:
+  name: Get User Mentions
+  type: http
+  seq: 6
+
+http:
+  method: GET
+  url: "{{baseURL}}/users/{{userId}}/mentions"
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  Returns comments where the user is @mentioned. ADMIN or the user themselves.

@@ -193,7 +193,7 @@ id,title,description,status,priority,type,assigneeId
 ,"Title with ""quotes""","She said ""ship it"" and we did",TODO,MEDIUM,FEATURE,
 ```
 
-A sample file is available at `bruno/IssueFlow/sample-tickets.csv`.
+A sample file is available at `bruno/sample-tickets.csv`.
 
 ---
 
@@ -218,7 +218,33 @@ Create a ticket with a `dueDate` in the past and wait, or temporarily lower the 
 
 ---
 
-## 8. Stop services
+## 8. Explore with Bruno
+
+A [Bruno](https://www.usebruno.com/) collection is included at `bruno/` in this repository. It contains all 44 API requests organized into folders (Auth, Users, Projects, Tickets, Comments, Dependencies, Attachments, Audit Logs).
+
+### Open the collection
+
+1. [Download and install Bruno](https://www.usebruno.com/downloads) (free, open-source).
+2. Open Bruno → **Open Collection** → select the `bruno/` folder inside this repo.
+3. In the top-right environment selector, choose **Prod**.
+
+### Recommended flow
+
+1. **Users → Register Admin** — run once on a fresh database (first user becomes ADMIN).
+2. **Auth → Login** — the post-response script saves the JWT automatically to the `token` variable.
+3. **Projects → Create Project** — saves `projectId`.
+4. **Tickets → Create Ticket** — saves `ticketId`.
+5. Explore Comments, Dependencies, Attachments, CSV export/import, Audit Logs.
+
+### Notes
+
+- All authenticated requests inherit `Authorization: Bearer {{token}}` from the collection root — no need to set headers manually after logging in.
+- `version` is required on `PATCH /tickets/:id` and `PATCH .../comments/:id` — use the value returned by the previous GET or POST.
+- The `sample-tickets.csv` file for CSV import is at `bruno/sample-tickets.csv`.
+
+---
+
+## 9. Stop services
 
 ```bash
 # Stop the Spring Boot app: Ctrl+C in the terminal running spring-boot:run

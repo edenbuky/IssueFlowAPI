@@ -1,0 +1,32 @@
+info:
+  name: Add Comment
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{baseURL}}/tickets/{{ticketId}}/comments"
+  body:
+    type: json
+    data: |-
+      {
+        "content": "Looks good @dev1",
+        "authorId": {{userId}}
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    res: |-
+      if (res.status === 200 && res.body.id) {
+        bru.setEnvVar("commentId", String(res.body.id));
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  Open endpoint. DEVELOPER authorId is taken from JWT; ADMIN may set any authorId.

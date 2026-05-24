@@ -1,0 +1,18 @@
+info:
+  name: Delete Project (Soft)
+  type: http
+  seq: 5
+
+http:
+  method: DELETE
+  url: "{{baseURL}}/projects/{{projectId}}"
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  Owner or ADMIN only. Soft-deletes the project and its tickets.

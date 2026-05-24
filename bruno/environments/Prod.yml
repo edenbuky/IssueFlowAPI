@@ -1,0 +1,18 @@
+name: Prod
+variables:
+  - name: baseURL
+    value: http://localhost:8080
+  - name: token
+    value: ""
+  - name: userId
+    value: "1"
+  - name: projectId
+    value: "1"
+  - name: ticketId
+    value: "1"
+  - name: commentId
+    value: "1"
+  - name: attachmentId
+    value: "1"
+  - name: blockerId
+    value: "2"

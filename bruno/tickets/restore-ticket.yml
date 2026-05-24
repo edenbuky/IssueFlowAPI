@@ -1,0 +1,18 @@
+info:
+  name: Restore Ticket
+  type: http
+  seq: 7
+
+http:
+  method: POST
+  url: "{{baseURL}}/tickets/{{ticketId}}/restore"
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  ADMIN or project owner/member. Fails with 409 if an active ticket with same title exists.

@@ -1,0 +1,18 @@
+info:
+  name: Export CSV
+  type: http
+  seq: 8
+
+http:
+  method: GET
+  url: "{{baseURL}}/tickets/export?projectId={{projectId}}"
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  Open endpoint. Returns CSV with columns including status.

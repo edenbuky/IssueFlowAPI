@@ -1,0 +1,32 @@
+info:
+  name: Upload Attachment
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{baseURL}}/tickets/{{ticketId}}/attachments"
+  body:
+    type: multipart-form
+    data:
+      - name: file
+        type: file
+        value:
+          - sample.png
+  auth: inherit
+
+runtime:
+  scripts:
+    res: |-
+      if (res.status === 200 && res.body.id) {
+        bru.setEnvVar("attachmentId", String(res.body.id));
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  Project member, owner, ADMIN, or ticket creator. Pick any small file via Bruno file picker.

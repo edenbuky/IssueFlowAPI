@@ -1,0 +1,27 @@
+info:
+  name: Update Ticket
+  type: http
+  seq: 4
+
+http:
+  method: PATCH
+  url: "{{baseURL}}/tickets/{{ticketId}}"
+  body:
+    type: json
+    data: |-
+      {
+        "version": 0,
+        "title": "Fix login bug (updated)",
+        "status": "IN_PROGRESS",
+        "assigneeId": {{userId}}
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  Project member, owner, ADMIN, or assignee. Cannot unassign (omit assigneeId to leave unchanged).

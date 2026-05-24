@@ -1,0 +1,24 @@
+info:
+  name: Update User
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: "{{baseURL}}/users/update/{{userId}}"
+  body:
+    type: json
+    data: |-
+      {
+        "fullName": "Developer One (updated)"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  ADMIN only. Role changes require ADMIN.

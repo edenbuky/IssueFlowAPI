@@ -1,0 +1,35 @@
+info:
+  name: Register User
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{baseURL}}/users"
+  body:
+    type: json
+    data: |-
+      {
+        "username": "dev1",
+        "email": "dev1@example.com",
+        "fullName": "Developer One",
+        "role": "DEVELOPER",
+        "password": "password123"
+      }
+  auth: none
+
+runtime:
+  scripts:
+    res: |-
+      if (res.status === 200 && res.body.id) {
+        bru.setEnvVar("userId", String(res.body.id));
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  First user in an empty DB becomes ADMIN; all later registrations are DEVELOPER.

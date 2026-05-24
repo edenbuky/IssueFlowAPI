@@ -1,0 +1,15 @@
+opencollection: 1.0.0
+
+info:
+  name: IssueFlow
+bundled: false
+extensions:
+  bruno:
+    ignore:
+      - node_modules
+      - .git
+
+request:
+  headers:
+    - name: Authorization
+      value: Bearer {{token}}

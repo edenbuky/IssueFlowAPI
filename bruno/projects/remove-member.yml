@@ -1,0 +1,18 @@
+info:
+  name: Remove Project Member
+  type: http
+  seq: 9
+
+http:
+  method: DELETE
+  url: "{{baseURL}}/projects/{{projectId}}/members/{{userId}}"
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  Owner or ADMIN only. Cannot remove the owner — transfer ownership first.

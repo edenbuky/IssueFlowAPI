@@ -1,0 +1,24 @@
+info:
+  name: Add Project Member
+  type: http
+  seq: 8
+
+http:
+  method: POST
+  url: "{{baseURL}}/projects/{{projectId}}/members"
+  body:
+    type: json
+    data: |-
+      {
+        "userId": {{userId}}
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  Owner or ADMIN only.

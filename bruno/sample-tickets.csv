@@ -1,0 +1,6 @@
+id,title,description,status,priority,type,assigneeId
+,Fix login bug,Users cannot log in on mobile,TODO,HIGH,BUG,
+,Add dark mode,Support dark mode in the UI settings,TODO,LOW,FEATURE,
+,Refactor auth service,Clean up token validation logic,TODO,MEDIUM,TECHNICAL,
+,"Title with, a comma","Description with, multiple, commas inside",TODO,HIGH,BUG,
+,"Title with ""quotes""","She said ""ship it"" and we did",TODO,MEDIUM,FEATURE,
