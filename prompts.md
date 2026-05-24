@@ -56,9 +56,9 @@ After `CONTEXT.md` and `README.md` were stable, I opened the Java skeleton in **
 
 ### 3. Visual API exploration (Bruno)
 
-From industry experience, I prefer a REST client for exploring APIs visually. I installed **Bruno** and built a collection under `~/Documents/bruno/IssueFlow` (local, not in this repo):
+From industry experience, I prefer a REST client for exploring APIs visually. I installed **Bruno** and built the collection now included at `bruno/` in this repo:
 
-- Organized requests by area: Auth, Users, Projects, Tickets, Comments, Dependencies, Attachments, Audit Logs
+- Organized 44 requests by area: Auth, Users, Projects, Tickets, Comments, Dependencies, Attachments, Audit Logs
 - Ran Login → Create Project → Create Ticket → Comments / CSV / etc.
 - Used this to validate happy paths and spot missing headers (JWT) or wrong URLs
 
@@ -66,25 +66,25 @@ From industry experience, I prefer a REST client for exploring APIs visually. I 
 
 ### 4. Gap analysis & security (Claude Sonnet)
 
-While exploring with Bruno, I had many questions about behavior not spelled out in README — e.g. who can add project members, what happens on duplicate CSV import, scoped audit logs for DEVELOPER vs ADMIN.
+While exploring with Bruno I had many questions about behavior the README left undefined. I switched to **Claude Sonnet** in Cursor for these iterative Q&A sessions (lighter and faster for back-and-forth questions).
 
-For these **Q&A sessions** I switched to **Claude Sonnet** in Cursor (lighter/faster for iterative questions).
+The session covered 26+ questions. A representative sample (answers were recorded in `CONTEXT.md`):
 
-**Representative prompts:**
+> **Q — Project membership:** The requirements mention "DEVELOPERs linked to a project" for auto-assignment but never define how membership is created. Should it be implicit (anyone with an assigned ticket is a member) or explicit (a `project_members` join table managed via API)?
 
-> Compare `@issueflow-java/README.md` against the codebase — what edge cases are not handled?  
-> Document the decisions in `CONTEXT.md`.
+> **Q — Concurrency control:** The spec says a ticket "can't be updated simultaneously by two users". Should this be optimistic locking (`version` column, 409 on mismatch) or pessimistic locking (`SELECT FOR UPDATE`)?
 
-> What should the authorization look like for `POST /projects/:id/members`?  
-> What is the difference between 401 and 403? Add `ForbiddenException` and `AuthorizationService`.
+> **Q — Audit log scope:** `GET /audit-logs` — should a DEVELOPER see all logs in the system, or only logs for projects they belong to?
 
-We updated **`issueflow-java/CONTEXT.md`** (and mirrored relevant decisions in **`issueflow-typescript/CONTEXT.md`**) with:
+> **Q — Soft delete behavior:** When a Project is soft-deleted, what happens to `GET /tickets/:id` for its tickets? Do they return 404 or still respond?
 
-- Explicit `AccessControl` rules and `403 Forbidden` vs `401 Unauthorized`
-- ProjectMember API and assignee validation
-- Audit log scoping for DEVELOPER
-- CSV `warnings` for invalid assignees
-- Ticket `createdById`, attachment uploader rules
+> **Q — Authorization matrix:** Which endpoints are ADMIN-only vs any authenticated user? For example, `POST /projects/:id/members`, `GET /audit-logs`, `DELETE /users/:id` — what is the rule?
+
+> **Q — CSV import — invalid assignee:** If a CSV row has an `assigneeId` for a user who is not a project member, should the entire row fail or should it import with a warning?
+
+*(These are a sample — the full session covered assignee validation, attachment upload permissions, ticket `createdById`, idempotent logout, and more.)*
+
+Decisions were recorded in **`CONTEXT.md`** and mirrored in **`issueflow-typescript/CONTEXT.md`**.
 
 ---
 
@@ -132,7 +132,7 @@ I reopened Bruno, ran through the full collection (with fresh Login for JWT), an
 | `prompts.md` | This file — AI usage documentation |
 | `src/test/java/.../*IntegrationTest.java` | Behavior verification (reviewed, not blindly trusted) |
 
-**Not in repo:** Bruno collection (`~/Documents/bruno/IssueFlow`), `issueflow-typescript/` skeleton, local agent skills under `.agents/skills/`.
+**Not in repo:** `issueflow-typescript/` skeleton, local agent skills under `.agents/skills/`.
 
 ---
 
