@@ -70,10 +70,6 @@ While exploring with Bruno I had many questions about behavior the README left u
 
 The session covered 26+ questions. A representative sample (answers were recorded in `CONTEXT.md`):
 
-> **Q — Project membership:** The requirements mention "DEVELOPERs linked to a project" for auto-assignment but never define how membership is created. Should it be implicit (anyone with an assigned ticket is a member) or explicit (a `project_members` join table managed via API)?
-
-> **Q — Concurrency control:** The spec says a ticket "can't be updated simultaneously by two users". Should this be optimistic locking (`version` column, 409 on mismatch) or pessimistic locking (`SELECT FOR UPDATE`)?
-
 > **Q — Audit log scope:** `GET /audit-logs` — should a DEVELOPER see all logs in the system, or only logs for projects they belong to?
 
 > **Q — Soft delete behavior:** When a Project is soft-deleted, what happens to `GET /tickets/:id` for its tickets? Do they return 404 or still respond?
