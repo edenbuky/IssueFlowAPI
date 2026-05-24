@@ -82,6 +82,15 @@ The session covered 26+ questions. A representative sample (answers were recorde
 
 Decisions were recorded in **`CONTEXT.md`** and mirrored in **`issueflow-typescript/CONTEXT.md`**.
 
+As a result of this phase, **`README.md` was also updated** to keep the API contract in sync with implementation decisions:
+
+- **New endpoints added:** `POST /projects/:projectId/members` and `DELETE /projects/:projectId/members/:userId`
+- **`version` field** added to `PATCH /tickets/:id` request body (required; stale version → `409 Conflict`) and to `PATCH .../comments/:id` — making optimistic locking explicit in the public contract
+- **`createdById`** added to ticket response examples
+- **`warnings`** added to CSV import response shape (`{ "created", "failed", "errors", "warnings" }`)
+- **`password`** added to the `POST /users` request body example (was missing from the skeleton)
+- **Audit log response** updated to describe ADMIN vs DEVELOPER scoping instead of a raw example
+
 ---
 
 ### 5. Edge-case brainstorming (superpowers skill)
